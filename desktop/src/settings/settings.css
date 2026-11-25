@@ -1,0 +1,196 @@
+.settings-page {
+  max-width: 820px;
+}
+.settings-page .page-header {
+  margin-bottom: 12px;
+}
+.settings-section {
+  margin-bottom: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-3);
+  background: var(--card);
+}
+.settings-section > header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px 0;
+}
+.settings-head-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.settings-divider-block {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.settings-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: end;
+}
+.settings-grid-2 .select,
+.settings-grid-2 .input {
+  width: 100%;
+}
+.settings-switch-cell {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-h);
+}
+.settings-short-input {
+  width: 120px;
+}
+.settings-disclosure {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+.settings-disclosure > summary {
+  cursor: pointer;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+.settings-disclosure-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 12px;
+}
+.settings-install-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  background: var(--muted);
+}
+.settings-install-box p {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+.settings-install-box progress {
+  width: 100%;
+  accent-color: var(--primary);
+}
+.tool-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 639px) {
+  .settings-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+.settings-section h2 {
+  font-size: var(--text-lg);
+}
+.settings-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-2);
+  background: var(--selected);
+  color: var(--primary);
+}
+.settings-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 18px 18px;
+}
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.settings-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.settings-row-text small {
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+.settings-row-control {
+  flex: none;
+  max-width: 60%;
+}
+.settings-preview {
+  padding: 12px 14px;
+  border-radius: var(--r-2);
+  background: var(--muted);
+  font-family: var(--font-reading);
+  font-size: var(--reading-size);
+}
+.settings-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+.settings-fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+.settings-fact .is-ok {
+  color: var(--chart-3);
+}
+.settings-fact .is-warn {
+  color: var(--chart-1);
+}
+.settings-note {
+  color: var(--muted-foreground);
+  line-height: 1.55;
+}
+.settings-path {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-code);
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+}
+@media (max-width: 639px) {
+  .settings-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .settings-row-control {
+    max-width: 100%;
+  }
+}
+
+.speech-setup { display: grid; gap: 10px; border-top: 1px solid var(--border); padding-top: 14px; }
+.speech-setup p { margin: 0; line-height: 1.55; font-size: 13px; }
+.speech-setup-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.speech-setup-error { color: var(--destructive); }
+.speech-setup-log { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11px; max-height: 220px; overflow: auto; padding: 10px; background: var(--muted); }
+
+.settings-anchor,
+.settings-section {
+  scroll-margin-top: calc(var(--topbar-h) + 12px);
+}
+.settings-section.is-linked,
+.settings-anchor.is-linked > * {
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--primary) 55%, transparent);
+  transition: box-shadow 600ms var(--ease);
+}
