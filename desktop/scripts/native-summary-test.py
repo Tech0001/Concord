@@ -43,7 +43,7 @@ threading.Thread(target=server.serve_forever, daemon=True).start()
 env = dict(os.environ, CONCORD_NEXT_DATA=str(root), CONCORD_NEXT_TEST_RECORDING='health-good', CONCORD_NEXT_TEST_SCRIPT=str(repo / 'desktop/scripts/native-summary-smoke.js'), CONCORD_NEXT_TEST_AI_URL=f'http://127.0.0.1:{server.server_port}/v1', GST_PLUGIN_PATH=str(repo / 'build/binaries/gstreamer'))
 try:
     with open(root / 'summary.log', 'w') as log:
-        result = subprocess.run([str(repo / 'desktop/src-tauri/target/debug/concord-next')], env=env, stdout=log, stderr=log, timeout=90)
+        result = subprocess.run([str(repo / 'desktop/src-tauri/target/debug/concord')], env=env, stdout=log, stderr=log, timeout=90)
     report = json.loads((root / 'native-test-result.json').read_text())
     assert result.returncode == 0 and report['ok'], (root, report)
     assert len(requests) == 2, requests

@@ -280,7 +280,7 @@ export function SettingsPage({ section = "general" }: { section?: SettingsSectio
           <Section icon={HardDrive} title="Library">
             <Row
               label="Library folder"
-              hint="Concord Next keeps its database here. External recordings and transcripts stay in your chosen folders."
+              hint="Concord keeps its database here. External recordings and transcripts stay in your chosen folders."
             >
               <code className="settings-path">{overview?.dataRoot}</code>
             </Row>
@@ -325,7 +325,7 @@ export function SettingsPage({ section = "general" }: { section?: SettingsSectio
 
           <Section icon={Info} title="About">
             <p className="settings-note">
-              Concord Next{version && ` ${version}`}. Your library is stored on
+              Concord{version && ` ${version}`}. Your library is stored on
               this computer. When you use a remote embedding or chat provider,
               only the text needed for that request is sent to the provider you
               choose.

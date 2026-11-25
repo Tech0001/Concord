@@ -17,15 +17,19 @@ fn usable(path: &Path) -> bool {
 pub fn cached(root:&Path,id:&str,legacy_database:Option<&Path>)->Option<PathBuf> {
     let output=root.join("thumbnails").join(format!("{:x}.jpg",Sha256::digest(id.as_bytes())));
     if usable(&output){return Some(output);}
-    if let (Ok([channel,video]),Some(source))=(serde_json::from_str::<[String;2]>(id),legacy_database){
+    if let Ok([channel,video])=serde_json::from_str::<[String;2]>(id){
         let digest=format!("{:x}",Sha256::digest(format!("{channel}\0{video}")));
-        let path=source.parent()?.join("thumbnails").join(format!("{}.jpg",&digest[..32]));
-        if usable(&path){return Some(path);}
+        let migrated=root.join("thumbnails").join(format!("{}.jpg",&digest[..32]));
+        if usable(&migrated){return Some(migrated);}
+        if let Some(source)=legacy_database {
+            let path=source.parent()?.join("thumbnails").join(format!("{}.jpg",&digest[..32]));
+            if usable(&path){return Some(path);}
+        }
     }
     None
 }
 
-/// Read legacy artwork without changing the old cache. New artwork belongs to Next.
+/// Read existing artwork (including migrated legacy artwork) without modifying external caches.
 pub fn resolve(root: &Path, id: &str, generator: &Mutex<()>) -> Result<Option<PathBuf>> {
     let media = db::media(root, id)?;
     let path = Path::new(media["path"].as_str().unwrap_or(""));
@@ -44,6 +48,11 @@ pub fn resolve(root: &Path, id: &str, generator: &Mutex<()>) -> Result<Option<Pa
     }
     // Imported recording IDs retain the original channel/video pair.
     if let Ok([channel, video]) = serde_json::from_str::<[String; 2]>(id) {
+        let digest = format!("{:x}", Sha256::digest(format!("{channel}\0{video}")));
+        let migrated = folder.join(format!("{}.jpg", &digest[..32]));
+        if usable(&migrated) {
+            return Ok(Some(migrated));
+        }
         let source: Option<String> = db::open(root)?
             .query_row(
                 "SELECT value FROM settings WHERE key='imported_from'",
@@ -52,7 +61,6 @@ pub fn resolve(root: &Path, id: &str, generator: &Mutex<()>) -> Result<Option<Pa
             )
             .optional()?;
         if let Some(source) = source {
-            let digest = format!("{:x}", Sha256::digest(format!("{channel}\0{video}")));
             let cached = Path::new(&source)
                 .parent()
                 .unwrap_or(Path::new("."))

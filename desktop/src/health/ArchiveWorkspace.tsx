@@ -349,7 +349,7 @@ export function ArchiveWorkspace({
       <div className="archive-workspace">
         <Terminal />
         <details className="health-console">
-          <summary>Runtime diagnostics · Concord Next {version}</summary>
+          <summary>Runtime diagnostics · Concord {version}</summary>
           <pre>
             {runtime
               ? [
@@ -436,7 +436,7 @@ export function ArchiveWorkspace({
             <div>
               <h4>Restore from backup</h4>
               <p>
-                Validate and stage a Concord Next backup. It is applied after
+                Validate and stage a Concord backup. It is applied after
                 restart, with the current database saved as a recoverable copy
                 first.
               </p>
@@ -453,7 +453,7 @@ export function ArchiveWorkspace({
                   onClick={() =>
                     void api
                       .pickFiles({
-                        title: "Choose Concord Next backup",
+                        title: "Choose Concord backup",
                         name: "SQLite backup",
                         extensions: ["sqlite", "db"],
                         multiple: false,

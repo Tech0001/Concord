@@ -7,7 +7,7 @@ reports=[]
 for phase in ('install','restart'):
  env=dict(os.environ,CONCORD_NEXT_DATA=str(root),CONCORD_NEXT_TEST_SCRIPT=str(repo/'desktop/scripts/native-downloader-smoke.js'),CONCORD_NEXT_TEST_RECORDING=phase,GST_PLUGIN_PATH=str(repo/'build/binaries/gstreamer'))
  with (root/(phase+'.log')).open('w') as log:
-  run=subprocess.run([str(repo/'desktop/src-tauri/target/debug/concord-next')],env=env,stdout=log,stderr=log,timeout=260)
+  run=subprocess.run([str(repo/'desktop/src-tauri/target/debug/concord')],env=env,stdout=log,stderr=log,timeout=260)
  report=json.loads((root/'native-test-result.json').read_text())
  print(json.dumps({'root':str(root),'phase':phase,**report},indent=2),flush=True)
  assert run.returncode==0 and report['ok']

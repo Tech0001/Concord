@@ -5,7 +5,7 @@ import type { SetupStatus } from "./types.ts";
 
 const fresh = (): SetupStatus => ({
   progress: { step: "library", furthest: "library", completed: false, skipped: [], checklistHidden: false },
-  library: { started: false, imported: false, media: 0, docs: 0, notes: 0, dataRoot: "/home/you/.local/share/concord-next" },
+  library: { started: false, imported: false, media: 0, docs: 0, notes: 0, dataRoot: "/home/you/.local/share/concord" },
   legacy: null,
   speech: { installed: false, managed: false, device: "auto", setup: { status: "", message: "", phase: "", done: 0, total: 0 } },
   sources: { sources: 0, documentFolders: 0 },

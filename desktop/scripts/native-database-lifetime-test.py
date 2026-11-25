@@ -45,7 +45,7 @@ env = dict(os.environ, CONCORD_NEXT_DATA=str(root),
 app = None
 try:
     with (root / "app.log").open("w") as log:
-        app = subprocess.Popen([str(repo / "desktop/src-tauri/target/debug/concord-next")],
+        app = subprocess.Popen([str(repo / "desktop/src-tauri/target/debug/concord")],
                                env=env, stdout=log, stderr=log)
         deadline = time.monotonic() + 90
         while app.poll() is None:

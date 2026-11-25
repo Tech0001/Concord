@@ -9,7 +9,7 @@ const scenario = params.get("setup") ?? (params.has("empty-library") ? "fresh" :
 function initial(): SetupStatus {
   const s: SetupStatus = {
     progress: { step: "library", furthest: "library", completed: false, skipped: [], checklistHidden: false },
-    library: { started: true, imported: false, media: 48, docs: 5, notes: 6, dataRoot: "/home/you/.local/share/concord-next" },
+    library: { started: true, imported: false, media: 48, docs: 5, notes: 6, dataRoot: "/home/you/.local/share/concord" },
     legacy: null,
     speech: { installed: true, managed: true, device: "auto", setup: { status: "complete", message: "Speech is ready.", phase: "runtime", done: 0, total: 0 } },
     sources: { sources: 1, documentFolders: 2 },

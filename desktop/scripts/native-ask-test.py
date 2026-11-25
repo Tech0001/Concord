@@ -15,7 +15,7 @@ try:
   time.sleep(.1)
  env=os.environ.copy();env.update(CONCORD_NEXT_DATA=str(root),CONCORD_NEXT_TEST_SCRIPT=str(repo/'desktop/scripts/native-ask-smoke.js'),CONCORD_NEXT_TEST_RECORDING='fixture-a',CONCORD_NEXT_TEST_AI_URL=(root/'provider-url').read_text(),GST_PLUGIN_PATH=str(repo/'build/binaries/gstreamer'))
  with (root/'app.log').open('w') as log:
-  app=subprocess.Popen([str(repo/'desktop/src-tauri/target/debug/concord-next')],env=env,stdout=log,stderr=log)
+  app=subprocess.Popen([str(repo/'desktop/src-tauri/target/debug/concord')],env=env,stdout=log,stderr=log)
   for _ in range(200):
    if (root/'library.db').exists():
     db=sqlite3.connect(root/'library.db',timeout=10)

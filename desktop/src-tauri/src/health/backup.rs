@@ -34,7 +34,7 @@ fn copy_database(source: &Connection, path: &Path) -> Result<()> {
 pub fn create(root: &Path, folder: &Path) -> Result<Value> {
     std::fs::create_dir_all(folder)?;
     let name = format!(
-        "concord-next-{}-{}.sqlite",
+        "concord-{}-{}.sqlite",
         super::now(),
         uuid::Uuid::new_v4().simple()
     );
@@ -73,14 +73,14 @@ pub fn validate(path: &Path) -> Result<Value> {
     ensure!(path.is_file(), "Backup file does not exist");
     let db = readonly(path).context("Cannot open SQLite backup")?;
     let version: i64 = db.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-    ensure!((1..=16).contains(&version),"Unsupported Concord Next backup version {version}. Electron libraries must be imported, not restored.");
+    ensure!((1..=16).contains(&version),"Unsupported Concord backup version {version}. Legacy Electron libraries must be imported, not restored.");
     let integrity: String = db.query_row("PRAGMA integrity_check", [], |r| r.get(0))?;
     ensure!(
         integrity == "ok",
         "Backup integrity check failed: {integrity}"
     );
     let required:i64=db.query_row("SELECT count(*) FROM sqlite_master WHERE type='table' AND name IN ('media','notes','docs','settings','segments')",[],|r|r.get(0))?;
-    ensure!(required == 5, "This is not a Concord Next backup");
+    ensure!(required == 5, "This is not a Concord backup");
     let foreign_errors: i64 =
         db.query_row("SELECT count(*) FROM pragma_foreign_key_check", [], |r| {
             r.get(0)

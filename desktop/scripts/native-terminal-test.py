@@ -18,7 +18,7 @@ env = dict(os.environ, CONCORD_NEXT_DATA=str(root),
            CONCORD_NEXT_TEST_SCRIPT=str(repo / "desktop/scripts/native-terminal-smoke.js"),
            CONCORD_NEXT_TEST_RECORDING="terminal", GST_PLUGIN_PATH=str(repo / "build/binaries/gstreamer"))
 with (root / "app.log").open("w") as log:
-    result = subprocess.run([str(repo / "desktop/src-tauri/target/debug/concord-next")], env=env,
+    result = subprocess.run([str(repo / "desktop/src-tauri/target/debug/concord")], env=env,
                             stdout=log, stderr=log, timeout=100)
 report = json.loads((root / "native-test-result.json").read_text())
 print(json.dumps({"root": str(root), **report}, indent=2), flush=True)

@@ -91,7 +91,7 @@ def callback_driver():
 threading.Thread(target=callback_driver,daemon=True).start()
 env=dict(os.environ,CONCORD_NEXT_DATA=str(root),CONCORD_NEXT_TEST_RECORDING='health-good',CONCORD_NEXT_TEST_SCRIPT=str(repo/'desktop/scripts/native-chatgpt-smoke.js'),CONCORD_CHATGPT_TEST_ENDPOINT=base,GST_PLUGIN_PATH=str(repo/'build/binaries/gstreamer'))
 try:
-    with open(root/'chatgpt.log','w') as log:result=subprocess.run([str(repo/'desktop/src-tauri/target/debug/concord-next')],env=env,stdout=log,stderr=log,timeout=180)
+    with open(root/'chatgpt.log','w') as log:result=subprocess.run([str(repo/'desktop/src-tauri/target/debug/concord')],env=env,stdout=log,stderr=log,timeout=180)
     report=json.loads((root/'native-test-result.json').read_text());assert result.returncode==0 and report['ok'],(root,report,errors)
     assert not errors,errors
     assert requests.count('token')==2 and 'revoke' in requests and requests.count('responses')>=3,requests

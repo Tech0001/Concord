@@ -6,7 +6,9 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 pub fn data_root() -> PathBuf {
-    if let Some(path) = std::env::var_os("CONCORD_NEXT_DATA") {
+    if let Some(path) = std::env::var_os("CONCORD_DATA")
+        .or_else(|| std::env::var_os("CONCORD_NEXT_DATA"))
+    {
         return path.into();
     }
     #[cfg(target_os = "linux")]
@@ -14,11 +16,11 @@ pub fn data_root() -> PathBuf {
         directories::BaseDirs::new()
             .expect("home directory")
             .data_dir()
-            .join("concord-next")
+            .join("concord")
     }
     #[cfg(not(target_os = "linux"))]
     {
-        directories::ProjectDirs::from("app", "Concord", "Concord Next")
+        directories::ProjectDirs::from("app", "Concord", "Concord")
             .expect("home directory")
             .data_dir()
             .to_path_buf()
@@ -209,7 +211,7 @@ pub fn import_legacy(root: &Path, source: &Path) -> Result<Value> {
     drop(check);
     let mut db = open(root)?;
     if db.query_row("SELECT count(*) FROM media", [], |r| r.get::<_, i64>(0))? > 0 {
-        bail!("Import requires an empty Concord Next library so existing edits stay safe");
+        bail!("Import requires an empty Concord library so existing edits stay safe");
     }
     let mut uri =
         url::Url::from_file_path(&source).map_err(|_| anyhow::anyhow!("Invalid database path"))?;

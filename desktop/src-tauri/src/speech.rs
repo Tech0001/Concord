@@ -67,7 +67,7 @@ impl Runtime {
                 }),
             script: pick(
                 resource.join("speech/transcribe-nemo.py"),
-                source.join("server/transcription-engines/transcribe-nemo.py"),
+                source.join("desktop/speech-engines/transcribe-nemo.py"),
             ),
             python: std::env::var_os("CONCORD_SPEAKER_PYTHON")
                 .map(PathBuf::from)

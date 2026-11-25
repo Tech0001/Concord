@@ -353,7 +353,7 @@ function Shell() {
       <div className="unavailable">
         <Empty
           icon={Library}
-          title="Open Concord Next as a desktop app"
+          title="Open Concord as a desktop app"
           text="Run it with pnpm --dir desktop desktop, or add ?mock to preview with sample data."
         />
       </div>

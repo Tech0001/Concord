@@ -23,7 +23,7 @@ subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-ss", str(args.
 (root / "fences.md").write_text("# Code fence fixture\n\n```c++ title=example\nint main() { return 0; }\n```\n\n~~~~sh\necho safe\n~~~~\n\nRenderer reached the final paragraph.\n")
 env = dict(os.environ, CONCORD_NEXT_DATA=str(root), CONCORD_NEXT_TEST_RECORDING="health-good", CONCORD_NEXT_TEST_CAPTURE_AUDIO=str(audio), CONCORD_NEXT_TEST_SCRIPT=str(repo / "desktop/scripts/native-live-preview-smoke.js"), GST_PLUGIN_PATH=str(repo / "build/binaries/gstreamer"))
 with open(root / "live-preview.log", "w") as log:
-    result = subprocess.run([str(repo / "desktop/src-tauri/target/debug/concord-next")], env=env, stdout=log, stderr=log, timeout=420)
+    result = subprocess.run([str(repo / "desktop/src-tauri/target/debug/concord")], env=env, stdout=log, stderr=log, timeout=420)
 report = json.loads((root / "native-test-result.json").read_text())
 assert result.returncode == 0 and report["ok"], (root, report)
 first = report
@@ -39,7 +39,7 @@ return {passed:['preview and audio survive restart, and Save does not publish pa
 ''')
 env["CONCORD_NEXT_TEST_SCRIPT"] = str(recovery)
 with open(root / "live-recovery.log", "w") as log:
-    result = subprocess.run([str(repo / "desktop/src-tauri/target/debug/concord-next")], env=env, stdout=log, stderr=log, timeout=45)
+    result = subprocess.run([str(repo / "desktop/src-tauri/target/debug/concord")], env=env, stdout=log, stderr=log, timeout=45)
 report = json.loads((root / "native-test-result.json").read_text())
 assert result.returncode == 0 and report["ok"], (root, report)
 print(json.dumps({"root":str(root), "preview":first, "recovery":report}, indent=2))

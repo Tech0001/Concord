@@ -1,14 +1,14 @@
 # Private speech setup
 
-Concord Next 0.11 installs speech from Settings. It keeps models in `models/nemo`,
+Concord installs speech from Settings → Speech. It keeps models in `models/nemo`,
 Python in `speech/python`, and versioned voice environments in `speech/environments`,
-all relative to the Concord Next data folder. It never installs into system Python.
+all relative to the Concord data folder. It never installs into system Python.
 The `speech/active` pointer switches atomically after a successful fingerprint check.
 Old environments remain available if setup is cancelled or fails. Reused model files
 are hashed before copying. Partial downloads are never published as usable models.
 
 The private installer is uv 0.12.5, pinned and verified by
-[`stage-next-setup.sh`](../../scripts/stage-next-setup.sh). It installs managed CPython
+[`stage-setup.sh`](../../scripts/stage-setup.sh). It installs managed CPython
 3.12.14 and the hash-locked Linux dependencies here. The main pins are NeMo Toolkit
 2.7.3 and PyTorch 2.13.0 CPU. The Python layer supplies TitaNet voice fingerprints and
 cross-window grouping; native NeMo-Speech.cpp supplies transcription and diarization.
