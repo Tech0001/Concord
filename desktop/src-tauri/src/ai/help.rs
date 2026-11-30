@@ -123,7 +123,7 @@ pub fn snapshot(
       "pipeline":{"configurationReadable":configuration_readable,"running":pipeline::running(&db)?,"checkingSources":control.checking.load(Ordering::SeqCst),"queued":count("SELECT count(*) FROM jobs WHERE status IN ('queued','retry')")?,"runningJobs":count("SELECT count(*) FROM jobs WHERE status='running'")?,"automaticChecks":cfg.automatic_checks,"checkMinutes":cfg.check_minutes,"dailyDownloadLimit":cfg.daily_limit,"downloaderEnabled":pipeline::downloader::enabled(root)?,"downloaderReady":pipeline::downloader::available(root),"sources":sources,"sourceCount":count("SELECT count(*) FROM channels")?},
       "documents":{"folders":folders,"folderCount":count("SELECT count(*) FROM document_roots")?},
       "search":{"provider":safe_provider(&providers.embedding),"modelReady":status["search"]["modelReady"],"runtimeDevice":device,"indexedSources":db.query_row("SELECT count(*) FROM ai_sources WHERE signature=?1",[providers.embedding.signature()],|r|r.get::<_,i64>(0))?,"downloadStatus":state(status["search"]["download"]["status"].as_str().unwrap_or(""))},
-      "chat":{"provider":safe_provider(&providers.chat),"configured":status["chat"]["connected"]},"recentErrors":errors,
+      "chat":{"provider":safe_provider(&providers.chat),"configured":status["chat"]["connected"]},"summary":{"separate":providers.summary.enabled,"provider":safe_provider(providers.summary_provider())},"recentErrors":errors,
       "omitted":"No paths, source names/URLs, recording/document/note text, raw logs, credentials, or account identifiers. Error samples are limited and generalized."}),
     )
 }

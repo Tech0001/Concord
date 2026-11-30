@@ -428,10 +428,10 @@ fn summary_jobs_keep_speakers_and_replace_content_only_after_completion() {
     fake.config(root.path(), "chat", "tiny-chat", "");
     let db = db::open(root.path()).unwrap();
     db.execute("INSERT INTO ai_summaries(media_id,content,model,digest) VALUES('prayer','Previous summary','old','old')",[]).unwrap();
-    // Enough text to require section summaries followed by a reduction request.
+    // Enough text (> 28,800 chars) to require section summaries followed by a reduction request.
     db.execute(
         "UPDATE segments SET text=?1 WHERE media_id='prayer'",
-        ["Faith and prayer. ".repeat(800)],
+        ["Faith and prayer. ".repeat(2000)],
     )
     .unwrap();
     let control = Arc::new(Control::default());
@@ -904,4 +904,66 @@ fn chat_falls_back_to_question_keywords_when_semantic_index_is_missing_or_disabl
         last["context_status"],
         "Searched by keywords · semantic search is turned off in Settings"
     );
+}
+
+#[test]
+fn separate_summary_provider_isolates_keys_and_overrides_chat_for_summaries() {
+    let root = tempfile::tempdir().unwrap();
+    fixture(root.path());
+    let chat_fake = Fake::new();
+    let summary_fake = Fake::new();
+    chat_fake.config(root.path(), "chat", "chat-model", "chat-key");
+
+    let control = Arc::new(Control::default());
+    // Default (separate summary disabled): summaries fall back to the chat provider.
+    super::summary::start(root.path().into(), control.clone(), "prayer".into()).unwrap();
+    let until = Instant::now();
+    while !control.summaries.lock().unwrap().is_empty() {
+        assert!(until.elapsed() < Duration::from_secs(10));
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert_eq!(
+        super::summary::state(root.path(), "prayer").unwrap()["summary"]["model"],
+        "chat-model"
+    );
+    assert_eq!(chat_fake.requests.lock().unwrap().len(), 1);
+    assert!(summary_fake.requests.lock().unwrap().is_empty());
+
+    // Enable a dedicated summary provider with its own URL, model, and API key.
+    summary_fake.config(root.path(), "summary", "qwen-summary", "summary-key");
+    let saved = config::read(root.path()).unwrap();
+    assert_eq!(saved.chat.api_key, "chat-key");
+    assert_eq!(saved.summary.api_key, "summary-key");
+    assert_eq!(saved.summary_provider().model, "qwen-summary");
+
+    // Automatic AI state reflects the dedicated summary provider.
+    let auto = super::automation::state(root.path()).unwrap();
+    assert_eq!(auto["summary"]["current"]["model"], "qwen-summary");
+
+    // Manual summary now calls only the summary provider with only its own key.
+    super::summary::start(root.path().into(), control.clone(), "prayer".into()).unwrap();
+    let until = Instant::now();
+    while !control.summaries.lock().unwrap().is_empty() {
+        assert!(until.elapsed() < Duration::from_secs(10));
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert_eq!(
+        super::summary::state(root.path(), "prayer").unwrap()["summary"]["model"],
+        "qwen-summary"
+    );
+    assert_eq!(chat_fake.requests.lock().unwrap().len(), 1);
+    let summary_reqs = summary_fake.requests.lock().unwrap();
+    assert_eq!(summary_reqs.len(), 1);
+    assert_eq!(summary_reqs[0].1, "Bearer summary-key");
+    assert_eq!(summary_reqs[0].2["model"], "qwen-summary");
+    assert_eq!(summary_reqs[0].2["max_tokens"], 8192);
+    drop(summary_reqs);
+
+    // Turning separate summaries off reverts back to the chat provider without losing the saved summary URL/key.
+    let mut off = config::read(root.path()).unwrap().summary;
+    off.enabled = false;
+    config::save(root.path(), "summary", off, None).unwrap();
+    let after = config::read(root.path()).unwrap();
+    assert_eq!(after.summary_provider().model, "chat-model");
+    assert_eq!(after.summary.api_key, "summary-key");
 }

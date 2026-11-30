@@ -26,6 +26,16 @@ pub fn complete(
     provider: &Provider,
     messages: &[Value],
     cancel: &AtomicBool,
+    on_delta: impl FnMut(&str),
+) -> Result<String> {
+    complete_with_tokens(root, provider, messages, 2048, cancel, on_delta)
+}
+pub fn complete_with_tokens(
+    root: &Path,
+    provider: &Provider,
+    messages: &[Value],
+    max_tokens: u32,
+    cancel: &AtomicBool,
     mut on_delta: impl FnMut(&str),
 ) -> Result<String> {
     provider.validate(true)?;
@@ -36,7 +46,7 @@ pub fn complete(
     tokio::runtime::Builder::new_current_thread().enable_all().build()?.block_on(async {
         let builder=reqwest::Client::builder().connect_timeout(std::time::Duration::from_secs(12)).timeout(std::time::Duration::from_secs(240)).redirect(reqwest::redirect::Policy::none());
         let client=if provider.is_loopback(){builder.no_proxy()}else{builder}.build()?;
-        let mut request=client.post(format!("{}/chat/completions",provider.base_url)).json(&json!({"model":provider.model,"messages":messages,"stream":true,"max_tokens":2048}));
+        let mut request=client.post(format!("{}/chat/completions",provider.base_url)).json(&json!({"model":provider.model,"messages":messages,"stream":true,"max_tokens":max_tokens}));
         if !provider.api_key.is_empty(){request=request.bearer_auth(&provider.api_key);}
         let mut response=tokio::select! {
             _=wait_cancel(cancel)=>anyhow::bail!("Response cancelled"),

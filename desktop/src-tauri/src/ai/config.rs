@@ -41,12 +41,33 @@ impl Default for Provider {
 pub struct Config {
     pub embedding: Provider,
     pub chat: Provider,
+    pub summary: Provider,
 }
 impl Default for Config {
     fn default() -> Self {
         Self {
             embedding: super::builtin::default_provider(),
             chat: Provider::default(),
+            summary: Provider::default(),
+        }
+    }
+}
+impl Config {
+    /// Provider used for recording summaries: the dedicated summary provider when enabled,
+    /// otherwise falling back to the chat provider ("Same as Chat").
+    pub fn summary_provider(&self) -> &Provider {
+        if self.summary.enabled {
+            &self.summary
+        } else {
+            &self.chat
+        }
+    }
+    pub fn task(&self, task: &str) -> Result<&Provider> {
+        match task {
+            "embedding" => Ok(&self.embedding),
+            "chat" => Ok(&self.chat),
+            "summary" => Ok(&self.summary),
+            _ => anyhow::bail!("Unknown AI task"),
         }
     }
 }
@@ -75,10 +96,10 @@ pub fn view(root: &Path) -> Result<Value> {
         }
         v
     };
-    Ok(json!({"embedding":expose(&c.embedding),"chat":expose(&c.chat)}))
+    Ok(json!({"embedding":expose(&c.embedding),"chat":expose(&c.chat),"summary":expose(&c.summary)}))
 }
 pub fn save(root: &Path, task: &str, mut provider: Provider, key: Option<String>) -> Result<Value> {
-    ensure!(["embedding", "chat"].contains(&task), "Unknown AI task");
+    ensure!(["embedding", "chat", "summary"].contains(&task), "Unknown AI task");
     if provider.kind == "builtin" {
         ensure!(
             task == "embedding",
@@ -89,14 +110,14 @@ pub fn save(root: &Path, task: &str, mut provider: Provider, key: Option<String>
         provider = super::builtin::default_provider();
         provider.enabled = enabled;
     }
-    if super::subscription::is_cli(&provider.kind) { ensure!(task == "chat", "Subscriptions support chat, summaries and tags, not embeddings"); provider.api_key.clear(); provider.account_id.clear(); provider.base_url.clear(); }
-    if provider.kind == "chatgpt" {ensure!(task == "chat", "ChatGPT sign-in is only available for chat, summaries and tags");}
+    if super::subscription::is_cli(&provider.kind) { ensure!(task != "embedding", "Subscriptions support chat and summaries, not embeddings"); provider.api_key.clear(); provider.account_id.clear(); provider.base_url.clear(); }
+    if provider.kind == "chatgpt" {ensure!(task != "embedding", "ChatGPT sign-in is only available for chat and summaries");}
     let _guard = CONFIG_LOCK.lock().unwrap();
     let mut c = read_unlocked(root)?;
-    let old = if task == "embedding" {
-        &mut c.embedding
-    } else {
-        &mut c.chat
+    let old = match task {
+        "embedding" => &mut c.embedding,
+        "summary" => &mut c.summary,
+        _ => &mut c.chat,
     };
     provider.base_url = provider.base_url.trim().trim_end_matches('/').to_owned();
     provider.model = provider.model.trim().to_owned();
@@ -122,6 +143,7 @@ pub fn save(root: &Path, task: &str, mut provider: Provider, key: Option<String>
     let mut value = json!(c);
     value["embedding"]["apiKey"] = json!(c.embedding.api_key);
     value["chat"]["apiKey"] = json!(c.chat.api_key);
+    value["summary"]["apiKey"] = json!(c.summary.api_key);
     private_write(
         root,
         "ai-providers.json",
@@ -145,10 +167,10 @@ pub fn pick_model(task: &str, models: &[Value]) -> Option<String> {
 /// reuses the saved one only for the same provider and address. A failed test request still
 /// returns the model list (with `error`), so another model can be chosen.
 pub fn try_provider(root: &Path, task: &str, mut provider: Provider, key: Option<String>) -> Result<Value> {
-    ensure!(["embedding", "chat"].contains(&task), "Unknown AI task");
-    ensure!(task == "chat" || !super::subscription::is_cli(&provider.kind), "Subscriptions cannot produce embeddings");
+    ensure!(["embedding", "chat", "summary"].contains(&task), "Unknown AI task");
+    ensure!(task != "embedding" || !super::subscription::is_cli(&provider.kind), "Subscriptions cannot produce embeddings");
     let saved = read(root)?;
-    let old = if task == "embedding" { &saved.embedding } else { &saved.chat };
+    let old = saved.task(task)?;
     provider.base_url = provider.base_url.trim().trim_end_matches('/').to_owned();
     provider.api_key = key.unwrap_or_else(|| {
         if old.kind == provider.kind && old.base_url == provider.base_url {
@@ -181,7 +203,8 @@ pub fn try_provider(root: &Path, task: &str, mut provider: Provider, key: Option
                 &std::sync::atomic::AtomicBool::new(false),
                 |_| {},
             )?;
-            Ok(format!("Chat model ready · {}", text.chars().take(80).collect::<String>()))
+            let label = if task == "summary" { "Summary" } else { "Chat" };
+            Ok(format!("{label} model ready · {}", text.chars().take(80).collect::<String>()))
         }
     };
     Ok(match check() {
@@ -337,7 +360,7 @@ impl Provider {
     }
     pub fn models(&self, task: &str) -> Result<Vec<Value>> {
         ensure!(self.kind != "chatgpt", "Load ChatGPT models through the selected account");
-        if super::subscription::is_cli(&self.kind) { ensure!(task == "chat", "Subscriptions cannot produce embeddings"); return Ok(super::subscription::models(&self.kind)); }
+        if super::subscription::is_cli(&self.kind) { ensure!(task != "embedding", "Subscriptions cannot produce embeddings"); return Ok(super::subscription::models(&self.kind)); }
         if self.kind == "builtin" {
             return Ok(vec![
                 json!({"id":super::builtin::MODEL,"name":"Built-in Qwen3 Embedding · automatic GPU / CPU"}),

@@ -7,7 +7,7 @@ import { Button } from "../ui/Button.tsx";
 import { Empty } from "../ui/Empty.tsx";
 import { useToast } from "../ui/Toasts.tsx";
 import { Markdown } from "../documents/Markdown.tsx";
-import { chatReady, type AiConfig, type SummaryState } from "./types.ts";
+import { chatReady, summaryProvider, type AiConfig, type SummaryState } from "./types.ts";
 import "./ai.css";
 
 export function SummaryPane({ id, title }: { id: string; title: string }) {
@@ -88,7 +88,8 @@ export function SummaryPane({ id, title }: { id: string; title: string }) {
   };
   const summary = state?.summary,
     job = state?.job,
-    active = job?.status === "running";
+    active = job?.status === "running",
+    provider = summaryProvider(config);
   return (
     <div className="summary-pane">
       {active && (
@@ -145,19 +146,19 @@ export function SummaryPane({ id, title }: { id: string; title: string }) {
           <Empty
             icon={FileText}
             title="Recording summary"
-            text="Summarize the full transcript with your chosen chat model. Long recordings are summarized in sections."
+            text="Write a concise summary of the transcript using your summary or chat model. Very long recordings are summarized in sections."
           />
         )
       )}
       {!active &&
-        (chatReady(config?.chat) ? (
+        (chatReady(provider) ? (
           <>
             <p className="muted">
-              {config?.chat.local
-                ? "Uses the chat model on this computer."
-                : "Sends transcript text to your chat provider. Long recordings require multiple requests."}
+              {provider?.local
+                ? `Uses ${provider.model} on this computer.`
+                : `Sends transcript text to ${provider?.model || "your summary provider"}.`}
             </p>
-            {config?.chat.kind === "chatgpt" && <ChatGPTUsage/>}
+            {provider?.kind === "chatgpt" && <ChatGPTUsage/>}
             <Button
               icon={RefreshCw}
               disabled={busy || !state}
@@ -171,8 +172,8 @@ export function SummaryPane({ id, title }: { id: string; title: string }) {
             </Button>
           </>
         ) : (
-          <Button onClick={() => navigate({ page: "settings" })}>
-            Set up chat in Settings
+          <Button onClick={() => navigate({ page: "settings", section: "ai" })}>
+            Set up summaries in Settings
           </Button>
         ))}
     </div>

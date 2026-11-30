@@ -6,7 +6,7 @@ import type { DocumentsState, DocumentSync } from "../documents/types.ts";
 import type { DragDrop, FolderPreview, Inspected, LinkPreview, LinkVideo } from "../add/types.ts";
 import type { ArchiveStatus, Audit, BackupValidation, LogEntry, MaintenanceJob } from "../health/types.ts";
 import type { SetupStatus, SetupProgress, Preflight, LocalServer, ModelDownload } from "../setup/types.ts";
-import type { ChatContext, ChatGPTStatus, AiConfig, Provider, SearchFilter, ResearchHit, FilterOptions, IndexStatus, Conversation, ChatDetail, SummaryState } from "../ai/types.ts";
+import type { AiTask, ChatContext, ChatGPTStatus, AiConfig, Provider, SearchFilter, ResearchHit, FilterOptions, IndexStatus, Conversation, ChatDetail, SummaryState } from "../ai/types.ts";
 import { invoke, isTauri, convertFileSrc } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getVersion } from "@tauri-apps/api/app";
@@ -162,12 +162,12 @@ export const api = {
   pickFolder: (title?: string) => transport.pickFolder ? transport.pickFolder(title) : Promise.resolve(null),
   aiSuggestTags: (text: string) => call<string[]>("ai_suggest_tags", { text }),
   aiConfig: () => call<AiConfig>("ai_config"),
-  aiSaveProvider: (task: "embedding" | "chat", provider: Provider, key: string | null) => call<AiConfig>("ai_save_provider", { task, provider, key }),
+  aiSaveProvider: (task: AiTask, provider: Provider, key: string | null) => call<AiConfig>("ai_save_provider", { task, provider, key }),
   /** List models and run one test request without saving anything. */
-  aiTryProvider: (task: "embedding" | "chat", provider: Provider, key: string | null) =>
+  aiTryProvider: (task: AiTask, provider: Provider, key: string | null) =>
     call<{ models: { id: string; name: string }[]; model: string; message?: string; error?: string }>("ai_try_provider", { task, provider, key }),
-  aiModels: (task: "embedding" | "chat") => call<{ id: string; name: string }[]>("ai_models", { task }),
-  aiCheck: (task: "embedding" | "chat") => call<{ message: string }>("ai_check", { task }),
+  aiModels: (task: AiTask) => call<{ id: string; name: string }[]>("ai_models", { task }),
+  aiCheck: (task: AiTask) => call<{ message: string }>("ai_check", { task }),
   aiStatus: () => call<IndexStatus>("ai_status"),
   aiIndex: () => call<string>("ai_index"),
   aiCancelIndex: () => call<void>("ai_cancel_index"),

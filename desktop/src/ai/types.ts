@@ -1,4 +1,5 @@
 export type ChatContext = "archive" | "recording" | "help" | "none";
+export type AiTask = "embedding" | "chat" | "summary";
 export type Provider = {
   enabled: boolean;
   kind: "builtin" | "local" | "openrouter" | "custom" | "chatgpt" | "codex" | "claude-code";
@@ -10,7 +11,7 @@ export type Provider = {
   hasKey: boolean;
   local: boolean;
 };
-export type AiConfig = { embedding: Provider; chat: Provider };
+export type AiConfig = { embedding: Provider; chat: Provider; summary: Provider };
 export type SearchFilter = {
   category?: string;
   exact: boolean;
@@ -99,6 +100,8 @@ export type Summary = {
 };
 export const chatReady = (p?: Provider) =>
   !!p?.enabled && !!p.model && (p.kind !== "openrouter" || p.hasKey) && (p.kind !== "chatgpt" || !!p.connected) && (p.cliInstalled !== false);
+export const summaryProvider = (c?: AiConfig): Provider | undefined =>
+  c?.summary.enabled ? c.summary : c?.chat;
 
 export type SummaryJob = {id:string;media_id:string;model:string;status:string;message:string;done:number;total:number;created_at:string};
 export type SummaryState = {summary:Summary|null;job:SummaryJob|null};

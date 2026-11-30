@@ -91,7 +91,7 @@ pub fn state(root: &Path) -> Result<Value> {
         LEFT JOIN summary_jobs s ON f.action='summary' AND s.id=f.child_id
         ORDER BY CASE f.status WHEN 'running' THEN 0 WHEN 'blocked' THEN 1 WHEN 'queued' THEN 2 ELSE 3 END,f.created_at DESC,f.rowid DESC LIMIT 100",[])?;
     Ok(
-        json!({"embedding":expose("embedding",&providers.embedding),"summary":expose("summary",&providers.chat),"jobs":jobs}),
+        json!({"embedding":expose("embedding",&providers.embedding),"summary":expose("summary",providers.summary_provider()),"jobs":jobs}),
     )
 }
 pub fn save(root: &Path, control: &Control, embedding: bool, summary: bool) -> Result<Value> {
@@ -102,7 +102,7 @@ pub fn save(root: &Path, control: &Control, embedding: bool, summary: bool) -> R
     let mut saved = Policy::default();
     for (action, enabled, p) in [
         ("embedding", embedding, &providers.embedding),
-        ("summary", summary, &providers.chat),
+        ("summary", summary, providers.summary_provider()),
     ] {
         if enabled {
             ensure!(
@@ -215,7 +215,7 @@ pub fn action(root: &Path, control: &Control, id: &str, action: &str) -> Result<
             let provider = if row["action"] == "embedding" {
                 &providers.embedding
             } else {
-                &providers.chat
+                providers.summary_provider()
             };
             ensure!(
                 *target == Target::from(provider) && ready(root, provider),
@@ -256,7 +256,7 @@ pub(crate) fn tick(root: &Path, control: &Arc<Control>) -> Result<()> {
         let provider = if action == "embedding" {
             &providers.embedding
         } else {
-            &providers.chat
+            providers.summary_provider()
         };
         let blocked = if saved.target(action) != Some(&target) || target != Target::from(provider) {
             Some("AI settings changed. Review them in Settings → Processing & downloads, then retry with the approved provider.")

@@ -168,22 +168,23 @@ export const setupHandlers: Record<string, (a: any) => unknown> = {
   ai_config: () => ({
     embedding: { enabled: s.search.enabled, kind: s.search.kind, model: s.search.kind === "builtin" ? "Qwen3-Embedding-0.6B-Q8_0" : "nomic-embed-text", baseUrl: "http://127.0.0.1", hasKey: false, local: true },
     chat: { enabled: s.chat.enabled, kind: s.chat.kind, model: s.chat.model, baseUrl: s.chat.kind === "openrouter" ? "https://openrouter.ai/api/v1" : "http://127.0.0.1:11434/v1", hasKey: s.chat.kind === "openrouter", local: s.chat.kind === "local", connected: s.chat.connected },
+    summary: { enabled: false, kind: "local", model: "", baseUrl: "http://127.0.0.1:11434/v1", hasKey: false, local: true, connected: false },
   }),
   ai_save_provider: ({ task, provider }) => {
     if (task === "embedding") s.search = { ...s.search, kind: provider.kind, enabled: provider.enabled, modelReady: provider.kind !== "builtin" || s.search.download.status === "complete" };
-    else s.chat = { kind: provider.kind, enabled: provider.enabled, model: provider.model, connected: provider.enabled && !!provider.model };
+    else if (task === "chat") s.chat = { kind: provider.kind, enabled: provider.enabled, model: provider.model, connected: provider.enabled && !!provider.model };
     return setupHandlers.ai_config({});
   },
   ai_try_provider: ({ task, provider }) => {
     if (params.has("bad-key")) throw Error("The provider rejected the API key. Check it and try again.");
-    const models = task === "chat" ? chatModels : [{ id: "nomic-embed-text", name: "nomic-embed-text" }];
+    const models = task === "embedding" ? [{ id: "nomic-embed-text", name: "nomic-embed-text" }] : chatModels;
     const model = models.some((m) => m.id === provider.model) ? provider.model : models[0].id;
     return { models, model, message: "Ready" };
   },
-  ai_models: ({ task }) => (task === "chat" ? chatModels : [{ id: "nomic-embed-text", name: "nomic-embed-text" }]),
+  ai_models: ({ task }) => (task === "embedding" ? [{ id: "nomic-embed-text", name: "nomic-embed-text" }] : chatModels),
   ai_check: ({ task }) => {
     if (params.has("bad-key")) throw Error("The provider rejected the API key. Check it and try again.");
-    return { message: task === "chat" ? "Chat model ready · OK" : "Embedding model ready · 768 dimensions" };
+    return { message: task === "embedding" ? "Embedding model ready · 768 dimensions" : task === "summary" ? "Summary model ready · OK" : "Chat model ready · OK" };
   },
   pipeline_save_source: ({ source }) => {
     s.sources.sources += 1;
