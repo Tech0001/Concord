@@ -40,8 +40,8 @@ for element in qtdemux matroskademux opusdec vorbisdec avdec_h264 avdec_aac; do
     exit 1
   fi
 done
-if ! gst-inspect-1.0 av1dec >/dev/null 2>&1 && ! gst-inspect-1.0 dav1ddec >/dev/null 2>&1; then
-  echo 'Missing AV1 decoder. Install GStreamer bad plugins or the dav1d plugin.' >&2
+if ! gst-inspect-1.0 av1dec >/dev/null 2>&1 && ! gst-inspect-1.0 dav1ddec >/dev/null 2>&1 && ! gst-inspect-1.0 avdec_av1 >/dev/null 2>&1; then
+  echo 'Missing AV1 decoder. Install GStreamer bad plugins, libav, or the dav1d plugin.' >&2
   exit 1
 fi
 export GSTREAMER_PLUGINS_DIR="$stage"

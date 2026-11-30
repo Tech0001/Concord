@@ -9,8 +9,19 @@ if ! git -C "$source_dir" cat-file -e "$revision^{commit}" 2>/dev/null; then
   git -C "$source_dir" fetch --depth 1 origin "$revision"
 fi
 git -C "$source_dir" checkout --detach "$revision"
-cmake -S "$source_dir" -B "$source_dir/build-concord" -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DGGML_AVX=OFF -DGGML_AVX2=OFF -DGGML_FMA=OFF -DGGML_F16C=OFF -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON -DGGML_CUDA=OFF -DGGML_VULKAN=ON -DLLAMA_CURL=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_TOOLS=ON -DLLAMA_BUILD_SERVER=ON -DLLAMA_BUILD_UI=OFF -DLLAMA_USE_PREBUILT_UI=OFF
-cmake --build "$source_dir/build-concord" --config Release --target llama-server -j "${CONCORD_BUILD_JOBS:-8}"
+cmake_extra=()
+if [[ -n "${CONCORD_VULKAN_INCLUDE_DIR:-}" ]]; then
+  cmake_extra+=("-DVulkan_INCLUDE_DIR=$CONCORD_VULKAN_INCLUDE_DIR")
+elif [[ -d "$PWD/build/nemo-cache/Vulkan-Headers/include" ]]; then
+  cmake_extra+=("-DVulkan_INCLUDE_DIR=$PWD/build/nemo-cache/Vulkan-Headers/include")
+fi
+if [[ -n "${CONCORD_SPIRV_PREFIX:-}" ]]; then
+  cmake_extra+=("-DCMAKE_PREFIX_PATH=$CONCORD_SPIRV_PREFIX")
+elif [[ -d "$PWD/build/nemo-cache/SPIRV-Headers/install-lab" ]]; then
+  cmake_extra+=("-DCMAKE_PREFIX_PATH=$PWD/build/nemo-cache/SPIRV-Headers/install-lab")
+fi
+cmake -S "$source_dir" -B "$source_dir/build-concord" -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DGGML_AVX=OFF -DGGML_AVX2=OFF -DGGML_FMA=OFF -DGGML_F16C=OFF -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON -DGGML_CUDA=OFF -DGGML_VULKAN=ON -DLLAMA_CURL=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_TOOLS=ON -DLLAMA_BUILD_SERVER=ON -DLLAMA_BUILD_UI=OFF -DLLAMA_USE_PREBUILT_UI=OFF "${cmake_extra[@]}"
+cmake --build "$source_dir/build-concord" --config Release --target llama-server -j "${CONCORD_BUILD_JOBS:-$(nproc 2>/dev/null || echo 8)}"
 mkdir -p build/binaries/embedding
 cp "$source_dir/build-concord/bin/llama-server" build/binaries/embedding/
 cp -P "$source_dir/build-concord/bin/"*.so* build/binaries/embedding/
