@@ -212,6 +212,98 @@ pub fn try_provider(root: &Path, task: &str, mut provider: Provider, key: Option
         Err(e) => json!({"models": models, "model": model, "error": format!("{e:#}")}),
     })
 }
+fn finite_number(v: &Value) -> Option<f64> {
+    v.as_f64().filter(|n| n.is_finite())
+}
+fn parse_openrouter_credits(body: &Value) -> Option<Value> {
+    let data = body.get("data").unwrap_or(body);
+    let total_credits = finite_number(&data["total_credits"])?;
+    let total_usage = finite_number(&data["total_usage"])?;
+    let remaining = (total_credits - total_usage).max(0.0);
+    Some(json!({
+        "totalCredits": total_credits,
+        "totalUsage": total_usage,
+        "remaining": remaining,
+    }))
+}
+fn parse_openrouter_key(body: &Value) -> Option<Value> {
+    let data = body.get("data").unwrap_or(body);
+    let usage = finite_number(&data["usage"]);
+    let limit = finite_number(&data["limit"]);
+    let remaining = finite_number(&data["limit_remaining"]).or_else(|| {
+        limit
+            .zip(usage)
+            .map(|(l, u)| (l - u).max(0.0))
+    });
+    let usage_daily = finite_number(&data["usage_daily"]);
+    let usage_weekly = finite_number(&data["usage_weekly"]);
+    let usage_monthly = finite_number(&data["usage_monthly"]);
+    if usage.is_none()
+        && limit.is_none()
+        && remaining.is_none()
+        && usage_daily.is_none()
+        && usage_weekly.is_none()
+        && usage_monthly.is_none()
+    {
+        return None;
+    }
+    let limit_reset = data["limit_reset"]
+        .as_str()
+        .filter(|s| !s.is_empty() && s.len() <= 32 && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-'))
+        .map(str::to_owned);
+    Some(json!({
+        "limit": limit,
+        "remaining": remaining,
+        "limitReset": limit_reset,
+        "usage": usage,
+        "usageDaily": usage_daily,
+        "usageWeekly": usage_weekly,
+        "usageMonthly": usage_monthly,
+        "isFreeTier": data["is_free_tier"].as_bool().unwrap_or(false),
+    }))
+}
+pub(crate) fn openrouter_balance(provider: &Provider, client: &Client) -> Result<Value> {
+    let key_result = provider.json(client, "key", None);
+    let credits_result = provider.json(client, "credits", None);
+    let key_info = key_result.as_ref().ok().and_then(parse_openrouter_key);
+    let account_info = credits_result.as_ref().ok().and_then(parse_openrouter_credits);
+    if key_info.is_none() && account_info.is_none() {
+        key_result?;
+        credits_result?;
+        anyhow::bail!("OpenRouter did not return usage or credit details");
+    }
+    Ok(json!({
+        "supported": true,
+        "hasKey": true,
+        "provider": "OpenRouter",
+        "currency": "USD",
+        "account": account_info,
+        "key": key_info,
+        "manageUrl": "https://openrouter.ai/settings/credits",
+    }))
+}
+pub fn balance(root: &Path, task: &str) -> Result<Value> {
+    let saved = read(root)?;
+    let provider = saved.task(task)?;
+    let is_openrouter = provider.kind == "openrouter"
+        || (provider.kind == "custom"
+            && url::Url::parse(&provider.base_url).ok().is_some_and(|u| {
+                u.scheme() == "https"
+                    && matches!(u.host_str(), Some("openrouter.ai" | "www.openrouter.ai"))
+            }));
+    if !is_openrouter {
+        return Ok(json!({"supported": false}));
+    }
+    if provider.api_key.is_empty() {
+        return Ok(json!({
+            "supported": true,
+            "hasKey": false,
+            "provider": "OpenRouter",
+            "manageUrl": "https://openrouter.ai/settings/credits",
+        }));
+    }
+    openrouter_balance(provider, &provider.client()?)
+}
 pub fn private_write(root: &Path, name: &str, bytes: &[u8]) -> Result<()> {
     fs::create_dir_all(root)?;
     let tmp = root.join(format!(".{name}-{}", uuid::Uuid::new_v4()));

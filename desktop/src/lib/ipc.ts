@@ -6,7 +6,7 @@ import type { DocumentsState, DocumentSync } from "../documents/types.ts";
 import type { DragDrop, FolderPreview, Inspected, LinkPreview, LinkVideo } from "../add/types.ts";
 import type { ArchiveStatus, Audit, BackupValidation, LogEntry, MaintenanceJob } from "../health/types.ts";
 import type { SetupStatus, SetupProgress, Preflight, LocalServer, ModelDownload } from "../setup/types.ts";
-import type { AiTask, ChatContext, ChatGPTStatus, AiConfig, Provider, SearchFilter, ResearchHit, FilterOptions, IndexStatus, Conversation, ChatDetail, SummaryState } from "../ai/types.ts";
+import type { AiBalance, AiTask, ChatContext, ChatGPTStatus, AiConfig, Provider, SearchFilter, ResearchHit, FilterOptions, IndexStatus, Conversation, ChatDetail, SummaryState } from "../ai/types.ts";
 import { invoke, isTauri, convertFileSrc } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getVersion } from "@tauri-apps/api/app";
@@ -166,6 +166,7 @@ export const api = {
   /** List models and run one test request without saving anything. */
   aiTryProvider: (task: AiTask, provider: Provider, key: string | null) =>
     call<{ models: { id: string; name: string }[]; model: string; message?: string; error?: string }>("ai_try_provider", { task, provider, key }),
+  aiBalance: (task: AiTask) => call<AiBalance>("ai_balance", { task }),
   aiModels: (task: AiTask) => call<{ id: string; name: string }[]>("ai_models", { task }),
   aiCheck: (task: AiTask) => call<{ message: string }>("ai_check", { task }),
   aiStatus: () => call<IndexStatus>("ai_status"),

@@ -1,21 +1,171 @@
 import { ChatGPTSettings } from "./ChatGPTSettings.tsx";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Check,
+  ExternalLink,
   FileText,
   MessageCircle,
   RefreshCw,
   Save,
   Search,
+  Wallet,
 } from "lucide-react";
 import { api } from "../lib/ipc.ts";
 import { Button } from "../ui/Button.tsx";
+import { Chip } from "../ui/Chip.tsx";
 import { Select } from "../ui/Select.tsx";
 import { Switch } from "../ui/Switch.tsx";
 import { useToast } from "../ui/Toasts.tsx";
+import { formatUsd, isOpenRouterProvider } from "./balance.ts";
 import { IndexControl } from "./IndexControl.tsx";
-import type { AiConfig, AiTask, Provider } from "./types.ts";
+import type { AiBalance, AiConfig, AiTask, Provider } from "./types.ts";
 import "./ai.css";
+
+function AccountCredits({
+  task,
+  refreshKey,
+}: {
+  task: AiTask;
+  refreshKey: number;
+}) {
+  const [balance, setBalance] = useState<AiBalance | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const toast = useToast();
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      setBalance(await api.aiBalance(task));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setLoading(false);
+    }
+  }, [task]);
+
+  useEffect(() => {
+    void load();
+  }, [load, refreshKey]);
+
+  if (balance && (!balance.supported || !balance.hasKey)) return null;
+
+  const account = balance?.account ?? null;
+  const key = balance?.key ?? null;
+  const hasAccountBalance = account != null && account.totalCredits > 0;
+  const hasKeyLimit = key?.limit != null && key.limit > 0 && key.remaining != null;
+  const primaryRemaining = account
+    ? account.remaining
+    : hasKeyLimit
+      ? key!.remaining!
+      : null;
+  const primaryUsed = account
+    ? account.totalUsage
+    : hasKeyLimit
+      ? Math.max(0, key!.limit! - key!.remaining!)
+      : null;
+  const primaryTotal = account
+    ? account.totalCredits
+    : hasKeyLimit
+      ? key!.limit!
+      : null;
+  const stats = [
+    key?.usageDaily != null ? ["Today", formatUsd(key.usageDaily)] : null,
+    key?.usageWeekly != null ? ["This week", formatUsd(key.usageWeekly)] : null,
+    key?.usageMonthly != null ? ["This month", formatUsd(key.usageMonthly)] : null,
+    key?.usage != null ? ["All time", formatUsd(key.usage)] : null,
+  ].filter((x): x is [string, string] => x !== null);
+
+  return (
+    <div className="ai-credits" aria-label="Account credits and usage">
+      <div className="ai-credits-head">
+        <div className="ai-credits-title">
+          <Wallet size={15} aria-hidden />
+          <strong>{balance?.provider || "OpenRouter"} credits &amp; usage</strong>
+          {key?.isFreeTier && !hasAccountBalance && <Chip>Free tier</Chip>}
+          {key?.limitReset && <Chip>Resets {key.limitReset}</Chip>}
+        </div>
+        <div className="ai-credits-actions">
+          <Button
+            size="sm"
+            variant="ghost"
+            icon={RefreshCw}
+            disabled={loading}
+            onClick={() => void load()}
+          >
+            {loading ? "Checking…" : "Refresh"}
+          </Button>
+          {balance?.manageUrl && (
+            <Button
+              size="sm"
+              variant="ghost"
+              icon={ExternalLink}
+              onClick={() =>
+                void api.openExternal(balance.manageUrl!).catch(toast.error)
+              }
+            >
+              Credits
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {error ? (
+        <p className="ai-credits-note">{error}</p>
+      ) : !balance ? (
+        <p className="ai-credits-note">Checking balance…</p>
+      ) : (
+        <>
+          {primaryRemaining != null && primaryTotal != null && primaryUsed != null && (
+            <div className="ai-credits-main">
+              <div className="ai-credits-summary">
+                <span className="ai-credits-amount num">
+                  {formatUsd(primaryRemaining)} left
+                </span>
+                <span className="ai-credits-sub num">
+                  {formatUsd(primaryUsed)} used of {formatUsd(primaryTotal)}{" "}
+                  {account ? "account credits" : "key limit"}
+                </span>
+              </div>
+              {primaryTotal > 0 && (
+                <progress
+                  aria-label="Credits used"
+                  max={primaryTotal}
+                  value={Math.min(primaryTotal, primaryUsed)}
+                />
+              )}
+              {account && hasKeyLimit && (
+                <p className="ai-credits-note num">
+                  Key limit: {formatUsd(key!.remaining!)} left of{" "}
+                  {formatUsd(key!.limit!)}
+                </p>
+              )}
+            </div>
+          )}
+
+          {stats.length > 0 && (
+            <div className="ai-credits-stats">
+              {stats.map(([label, amount]) => (
+                <div className="ai-credits-stat" key={label}>
+                  <span>{label}</span>
+                  <strong className="num">{amount}</strong>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {primaryRemaining == null && (
+            <p className="ai-credits-note">
+              Set a credit limit on this API key in OpenRouter to show remaining
+              balance here, or click Credits to view your full account balance.
+            </p>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
 
 function ProviderEditor({
   task,
@@ -34,6 +184,7 @@ function ProviderEditor({
   const [models, setModels] = useState<{ id: string; name: string }[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [balanceVersion, setBalanceVersion] = useState(0);
   const toast = useToast();
 
   useEffect(() => {
@@ -143,8 +294,10 @@ function ProviderEditor({
         setMessage("Model list loaded. Choose a model, then save.");
       } else if (what === "check") {
         setMessage((await api.aiCheck(task)).message);
+        setBalanceVersion((v) => v + 1);
       } else {
         setMessage("Saved");
+        setBalanceVersion((v) => v + 1);
       }
     } catch (e) {
       toast.error(e);
@@ -324,6 +477,14 @@ function ProviderEditor({
                       Remove saved key
                     </label>
                   )}
+                  {value.hasKey &&
+                    draft.kind === value.kind &&
+                    isOpenRouterProvider(value) && (
+                      <AccountCredits
+                        task={task}
+                        refreshKey={balanceVersion}
+                      />
+                    )}
                 </>
               )}
               <label className="field">

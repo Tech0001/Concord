@@ -182,6 +182,15 @@ export const setupHandlers: Record<string, (a: any) => unknown> = {
     return { models, model, message: "Ready" };
   },
   ai_models: ({ task }) => (task === "embedding" ? [{ id: "nomic-embed-text", name: "nomic-embed-text" }] : chatModels),
+  ai_balance: () => ({
+    supported: true,
+    hasKey: true,
+    provider: "OpenRouter",
+    currency: "USD",
+    account: { totalCredits: 25, totalUsage: 6.25, remaining: 18.75 },
+    key: { limit: 10, remaining: 7.5, limitReset: "monthly", usage: 2.5, usageDaily: 0.15, usageWeekly: 1.1, usageMonthly: 2.5, isFreeTier: false },
+    manageUrl: "https://openrouter.ai/settings/credits",
+  }),
   ai_check: ({ task }) => {
     if (params.has("bad-key")) throw Error("The provider rejected the API key. Check it and try again.");
     return { message: task === "embedding" ? "Embedding model ready · 768 dimensions" : task === "summary" ? "Summary model ready · OK" : "Chat model ready · OK" };

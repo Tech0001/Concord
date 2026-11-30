@@ -967,3 +967,93 @@ fn separate_summary_provider_isolates_keys_and_overrides_chat_for_summaries() {
     assert_eq!(after.summary_provider().model, "chat-model");
     assert_eq!(after.summary.api_key, "summary-key");
 }
+
+#[test]
+fn openrouter_balance_reports_account_credits_key_usage_and_degrades_when_credits_is_forbidden() {
+    let server = tiny_http::Server::http("127.0.0.1:0").unwrap();
+    let url = format!("http://{}/api/v1", server.server_addr());
+    let stop = Arc::new(AtomicBool::new(false));
+    let done = stop.clone();
+    let forbid_credits = Arc::new(AtomicBool::new(false));
+    let forbid = forbid_credits.clone();
+    let thread = std::thread::spawn(move || {
+        while !done.load(Ordering::SeqCst) {
+            let Ok(Some(req)) = server.recv_timeout(Duration::from_millis(30)) else {
+                continue;
+            };
+            let auth = req
+                .headers()
+                .iter()
+                .find(|h| h.field.equiv("Authorization"))
+                .map(|h| h.value.to_string())
+                .unwrap_or_default();
+            assert_eq!(auth, "Bearer sk-or-test-secret");
+            if req.url().ends_with("/credits") {
+                if forbid.load(Ordering::SeqCst) {
+                    req.respond(tiny_http::Response::from_string("forbidden").with_status_code(403))
+                        .unwrap();
+                } else {
+                    req.respond(tiny_http::Response::from_string(
+                        json!({"data":{"total_credits":25.0,"total_usage":6.25}}).to_string(),
+                    ))
+                    .unwrap();
+                }
+            } else if req.url().ends_with("/key") {
+                req.respond(tiny_http::Response::from_string(
+                    json!({"data":{
+                        "label":"sk-or-v1-should-not-leak",
+                        "limit":10.0,
+                        "limit_remaining":7.5,
+                        "limit_reset":"monthly",
+                        "usage":2.5,
+                        "usage_daily":0.15,
+                        "usage_weekly":1.1,
+                        "usage_monthly":2.5,
+                        "is_free_tier":false
+                    }})
+                    .to_string(),
+                ))
+                .unwrap();
+            } else {
+                req.respond(tiny_http::Response::empty(404)).unwrap();
+            }
+        }
+    });
+
+    let provider = Provider {
+        enabled: true,
+        kind: "custom".into(),
+        base_url: url,
+        model: "deepseek/deepseek-v4-flash".into(),
+        account_id: String::new(),
+        api_key: "sk-or-test-secret".into(),
+    };
+    let client = provider.client().unwrap();
+
+    // Case 1: both /credits and /key succeed.
+    let full = config::openrouter_balance(&provider, &client).unwrap();
+    let serialized = full.to_string();
+    assert!(!serialized.contains("sk-or-test-secret"));
+    assert!(!serialized.contains("should-not-leak"));
+    assert_eq!(full["account"]["totalCredits"], 25.0);
+    assert_eq!(full["account"]["totalUsage"], 6.25);
+    assert_eq!(full["account"]["remaining"], 18.75);
+    assert_eq!(full["key"]["limit"], 10.0);
+    assert_eq!(full["key"]["remaining"], 7.5);
+    assert_eq!(full["key"]["limitReset"], "monthly");
+    assert_eq!(full["key"]["usageDaily"], 0.15);
+
+    // Case 2: /credits returns 403 (standard key without management scope) while /key succeeds.
+    forbid_credits.store(true, Ordering::SeqCst);
+    let key_only = config::openrouter_balance(&provider, &client).unwrap();
+    assert!(key_only["account"].is_null());
+    assert_eq!(key_only["key"]["remaining"], 7.5);
+    assert_eq!(key_only["key"]["usage"], 2.5);
+
+    stop.store(true, Ordering::SeqCst);
+    thread.join().unwrap();
+
+    // Local/non-OpenRouter providers report supported: false without making network requests.
+    let root = tempfile::tempdir().unwrap();
+    assert_eq!(config::balance(root.path(), "chat").unwrap()["supported"], false);
+}

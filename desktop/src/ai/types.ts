@@ -12,6 +12,24 @@ export type Provider = {
   local: boolean;
 };
 export type AiConfig = { embedding: Provider; chat: Provider; summary: Provider };
+export type AiBalance = {
+  supported: boolean;
+  hasKey?: boolean;
+  provider?: string;
+  currency?: string;
+  account?: { totalCredits: number; totalUsage: number; remaining: number } | null;
+  key?: {
+    limit: number | null;
+    remaining: number | null;
+    limitReset: string | null;
+    usage: number | null;
+    usageDaily: number | null;
+    usageWeekly: number | null;
+    usageMonthly: number | null;
+    isFreeTier: boolean;
+  } | null;
+  manageUrl?: string;
+};
 export type SearchFilter = {
   category?: string;
   exact: boolean;
