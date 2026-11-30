@@ -466,6 +466,18 @@ fn fetch_using(
         [job],
     )?;
     tx.commit()?;
+    // Cache YouTube's artwork while online so the library doesn't fall back to extracting a raw
+    // frame later (which matters especially for vertical videos that have a custom 16:9 thumbnail).
+    let ext = path
+        .extension()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .to_lowercase();
+    if metadata["thumbnail"].as_str().is_some_and(|t| !t.is_empty())
+        && !db::AUDIO_EXTENSIONS.contains(&ext.as_str())
+    {
+        crate::thumbnail::cache_youtube(root, media, url.as_str());
+    }
     Ok(Outcome::File(path))
 }
 
