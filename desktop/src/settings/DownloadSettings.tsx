@@ -367,10 +367,10 @@ export function DownloadSettings({
                   options={[
                     {
                       value: "conservative",
-                      label: "Conservative · 5–10s pauses",
+                      label: "Conservative · 30–90s pauses",
                     },
-                    { value: "balanced", label: "Balanced · 2–5s pauses" },
-                    { value: "fast", label: "Fast · no added pauses" },
+                    { value: "balanced", label: "Balanced · 3–8s pauses" },
+                    { value: "fast", label: "Fast · 1–3s pauses" },
                   ]}
                 />
               </label>

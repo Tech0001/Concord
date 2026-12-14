@@ -87,7 +87,25 @@ fn command_using(root: &Path, cfg: &Config, executable: &Path) -> Command {
         .arg(format!("node:{}", tool("node").display()))
         .arg("--no-remote-components");
     cmd.env_remove("NODE_OPTIONS").env_remove("NODE_PATH");
+    // Same pauses Electron used between yt-dlp's own requests, on every call
+    // (a channel check, a metadata probe, and the download).
+    let (min, max) = sleep_interval(&cfg.speed);
+    cmd.args([
+        "--sleep-interval",
+        &min.to_string(),
+        "--max-sleep-interval",
+        &max.to_string(),
+    ]);
     cmd
+}
+/// Random wait yt-dlp keeps between its requests. Conservative is the setting
+/// that keeps an IP from looking like a bot.
+pub fn sleep_interval(speed: &str) -> (u32, u32) {
+    match speed {
+        "fast" => (1, 3),
+        "balanced" => (3, 8),
+        _ => (30, 90),
+    }
 }
 pub fn youtube_url(value: &str) -> Result<url::Url> {
     let parsed = url::Url::parse(value.trim())?;
@@ -392,19 +410,7 @@ fn fetch_using(
         if cfg.rate_mib > 0 {
             cmd.arg("--limit-rate").arg(format!("{}M", cfg.rate_mib));
         }
-        let (min, max) = match cfg.speed.as_str() {
-            "fast" => (0, 0),
-            "balanced" => (2, 5),
-            _ => (5, 10),
-        };
-        cmd.args([
-            "--sleep-interval",
-            &min.to_string(),
-            "--max-sleep-interval",
-            &max.to_string(),
-            "--",
-        ])
-        .arg(url.as_str());
+        cmd.arg("--").arg(url.as_str());
         subprocess::run(root, control, cmd, Some(job), Duration::from_secs(12 * 3600))
     };
     let note = |message: &str| -> Result<()> {
@@ -629,6 +635,9 @@ print('CONCORD_FILE:'+json.dumps(str(out)))
 
     #[test]
     fn files_and_folders_are_named_like_concord() {
+        assert_eq!(sleep_interval("fast"), (1, 3));
+        assert_eq!(sleep_interval("balanced"), (3, 8));
+        assert_eq!(sleep_interval("conservative"), (30, 90));
         assert_eq!(channel_folder("Ellen McFarlane"), "Ellen_McFarlane");
         assert_eq!(channel_folder("Café — Talks!"), "Caf_Talks");
         assert_eq!(channel_folder("  "), "Manual");

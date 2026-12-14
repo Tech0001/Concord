@@ -124,6 +124,7 @@ export const api = {
   pipelineSaveSource: (source: SourceInput) => call<string>("pipeline_save_source", { source }),
   pipelineRemoveSource: (id: string) => call<void>("pipeline_remove_source", { id }),
   pipelineCheck: (id?: string, full = false, category = "") => call<void>("pipeline_check", { id, full, category }),
+  pipelineScanFolder: (id: string) => call<{ added: number; folder: string }>("pipeline_scan_folder", { id }),
   pipelineStopCheck: () => call<void>("pipeline_stop_check"),
   pipelineTools: () => call<{ enabled: boolean; ready: boolean; version?: string; error?: string }>("pipeline_tools"),
   downloaderStatus: () => call<DownloaderStatus>("downloader_status"),

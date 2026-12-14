@@ -832,6 +832,33 @@ fn upgrading_a_quiet_library_runs_by_default() {
     as_schema_15(root);
     assert!(overview(root).unwrap()["running"].as_bool().unwrap());
 }
+#[test]
+fn scanning_a_channel_folder_imports_files_the_library_does_not_have() {
+    let (dir, c) = fixture();
+    let root = dir.path();
+    let id = sources::save(root, &c, &sources::Source {
+        id: None,
+        name: "Ellen".into(),
+        kind: "youtube".into(),
+        url: "https://www.youtube.com/@Ellen".into(),
+        enabled: true,
+        diarize: true,
+        include_shorts: false,
+        category: "personal".into(),
+    }).unwrap();
+    let downloads = root.join("saved");
+    let folder = downloads.join("Ellen");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("palace.mp4"), b"video").unwrap();
+    let mut cfg = config(root).unwrap();
+    cfg.download_directory = downloads.to_string_lossy().into_owned();
+    save_config(root, &cfg).unwrap();
+    assert_eq!(sources::scan_saved_folder(root, &id).unwrap()["added"], 1);
+    let row = db::rows(&db::open(root).unwrap(), "SELECT channel, source_id FROM media WHERE title='palace'", []).unwrap().pop().unwrap();
+    assert_eq!(row["channel"].as_str(), Some("Ellen"));
+    assert_eq!(row["source_id"].as_str(), Some(id.as_str()));
+    assert_eq!(sources::scan_saved_folder(root, &id).unwrap()["added"], 0);
+}
 fn folder_source(root: &Path, c: &Control, name: &str) -> String {
     let folder = root.join(name);
     std::fs::create_dir_all(&folder).unwrap();

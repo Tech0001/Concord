@@ -83,6 +83,7 @@ export const addingHandlers: Record<string, (a: any) => unknown> = {
     if (action === "pause") paused = true;
     if (action === "start") paused = false;
   },
+  pipeline_scan_folder: () => ({ added: 0, folder: "/videos/Ellen" }),
   pipeline_check: ({ id }) => {
     const s = sources.find((x) => x.id === id);
     if (!s) return;

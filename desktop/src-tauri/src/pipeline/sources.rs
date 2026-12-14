@@ -177,6 +177,34 @@ fn files(folder: &Path, out: &mut Vec<PathBuf>, cancel: &crate::speech::Control)
 pub(super) fn local(root: &Path, control: &Control, source: &Value) -> Result<usize> {
     local_with(root, &control.scanner, source)
 }
+/// Import media already saved under this channel in the download directory. Files already in
+/// the library, and files removed from it, are left alone. A watched folder uses Check now.
+pub fn scan_saved_folder(root: &Path, source_id: &str) -> Result<Value> {
+    let source = source(root, source_id)?;
+    anyhow::ensure!(source["kind"] != "folder", "Check now scans a watched folder");
+    let cfg = config(root)?;
+    anyhow::ensure!(
+        !cfg.download_directory.is_empty() && Path::new(&cfg.download_directory).is_dir(),
+        "The download folder is unavailable. Reconnect its drive or choose a folder in Settings → Processing & downloads."
+    );
+    let name = source["name"].as_str().unwrap_or("Recordings");
+    let folder = Path::new(&cfg.download_directory).join(super::download::channel_folder(name));
+    anyhow::ensure!(
+        folder.is_dir(),
+        "There is no folder named {} in the download directory",
+        folder.file_name().unwrap_or_default().to_string_lossy()
+    );
+    let added = scan_into(
+        root,
+        &crate::speech::Control::default(),
+        &folder,
+        Some(source_id),
+        name,
+        source["category"].as_str().unwrap_or("personal"),
+        source["diarize"] != 0,
+    )?;
+    Ok(json!({"added": added, "folder": folder}))
+}
 /// Scan a folder source with its own cancel switch, so a stopped check elsewhere can't stop it.
 fn local_with(root: &Path, cancel: &crate::speech::Control, source: &Value) -> Result<usize> {
     scan_into(

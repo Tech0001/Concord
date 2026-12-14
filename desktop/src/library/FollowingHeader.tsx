@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, ChevronLeft, Folder, RefreshCw, Rss, Square } from "lucide-react";
+import { ChevronDown, ChevronLeft, Folder, FolderSearch, RefreshCw, Rss, Square } from "lucide-react";
 import { api } from "../lib/ipc.ts";
 import { count, initials } from "../lib/format.ts";
 import type { Source, SourceInput } from "../pipeline/types.ts";
@@ -55,6 +55,11 @@ export function FollowingHeader({ source }: { source: Source }) {
   };
   // The check starts in the background; look again shortly so "Checking…" shows and is then followed.
   const check = () => run(() => api.pipelineCheck(source.id)).then(() => void setTimeout(refresh, 1000));
+  const scanFolder = () =>
+    run(async () => {
+      const result = await api.pipelineScanFolder(source.id);
+      toast.success(result.added ? `Added ${count(result.added, "recording")} from this folder` : "No new files in this folder");
+    });
   const follow = () => run(() => api.addFollow(source.url, source.name, source.category, source.diarize === 1, source.include_shorts === 1));
   const stopCheck = () => run(() => api.pipelineStopCheck());
   const stop = () =>
@@ -116,6 +121,11 @@ export function FollowingHeader({ source }: { source: Source }) {
           </p>
         </div>
         <div className="collection-actions">
+          {!folder && (
+            <Button icon={FolderSearch} disabled={busy} onClick={() => void scanFolder()}>
+              Scan folder
+            </Button>
+          )}
           {followed || folder ? (
             checking ? (
               <Button icon={Square} disabled={busy} onClick={() => void stopCheck()}>
